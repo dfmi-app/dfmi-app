@@ -35,14 +35,17 @@ export class ChainReader {
   /** The session's on-chain bounds, as the wallet contract sees them right now. */
   async session(walletAddr, sessionKey) {
     const w = this.wallet(walletAddr);
-    const [s, nonce, generation, tok, bal] = await Promise.all([w.sessions(sessionKey), w.sessionNonce(sessionKey), w.sessionGeneration(sessionKey), w.token(), this.erc20.balanceOf(walletAddr)]);
+    // sessionGeneration exists only on v3 wallets; on an older wallet the call reverts → generation null (legacy), so the
+    // caller can refuse with a clear message instead of failing with a raw CALL_EXCEPTION. Network errors still throw.
+    const gen = w.sessionGeneration(sessionKey).catch((e) => { if (e?.code === 'CALL_EXCEPTION' || /revert/i.test(String(e?.message))) return null; throw e; });
+    const [s, nonce, generation, tok, bal] = await Promise.all([w.sessions(sessionKey), w.sessionNonce(sessionKey), gen, w.token(), this.erc20.balanceOf(walletAddr)]);
     const now = Math.floor(Date.now() / 1000);
     const expiry = Number(s.expiry);
     const cap = BigInt(s.cap), spent = BigInt(s.spent);
     return {
       active: Boolean(s.active), expiry: expiry || null, expired: expiry !== 0 && now > expiry,
       cap, spent, remaining: s.active && cap > spent ? cap - spent : 0n,
-      nonce: BigInt(nonce), generation: BigInt(generation), walletBalance: BigInt(bal), tokenMatches: getAddress(tok) === this.token,
+      nonce: BigInt(nonce), generation: generation == null ? null : BigInt(generation), legacy: generation == null, walletBalance: BigInt(bal), tokenMatches: getAddress(tok) === this.token,
     };
   }
 

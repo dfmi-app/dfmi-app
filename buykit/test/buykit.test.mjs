@@ -30,7 +30,7 @@ function fakeProvider(state) {
         if (fn.name === 'token') return enc.encode(['address'], [TOKEN]);
         if (fn.name === 'sessions') return enc.encode(['bool', 'uint64', 'uint256', 'uint256'], [state.active, state.expiry, state.cap, state.spent]);
         if (fn.name === 'sessionNonce') return enc.encode(['uint256'], [state.nonce]);
-        if (fn.name === 'sessionGeneration') return enc.encode(['uint256'], [state.generation]);
+        if (fn.name === 'sessionGeneration') { if (state.generation == null) throw Object.assign(new Error('execution reverted'), { code: 'CALL_EXCEPTION' }); return enc.encode(['uint256'], [state.generation]); }
         if (fn.name === 'allowed') { if (state.allowed == null) throw new Error('execution reverted'); return enc.encode(['bool', 'uint8'], [state.allowed, 1]); }
       }
       if (to === getAddress(TOKEN)) return enc.encode(['uint256'], [state.balance]);
@@ -140,4 +140,15 @@ test('an unclear facilitator reply is resolved from the chain, not reported as f
   const r = await kit.payInvoice({ pay_to: PAYEE, exact_amount: '0.020287', invoice_id: 'inv_3' });
   assert.equal(r.paid, true); assert.equal(r.tx_hash, '0xlate'); assert.match(r.note, /unclear/);
   assert.ok(Date.now() - t0 >= 5000, 'waited for the chain');
+});
+
+// ---- older (pre-v3) wallets: a clear refusal, not a raw CALL_EXCEPTION ----
+test('a pre-v3 wallet (no sessionGeneration) is refused before signing, with a clear reason', async () => {
+  fakeFetch.last = undefined; const f = fakeFetch({ success: true });
+  const kit = new BuyKit(cfg(), session.privateKey, { provider: fakeProvider({ ...base(), generation: null }), fetch: f });
+  const r = await kit.payInvoice({ pay_to: PAYEE, exact_amount: '0.01', invoice_id: 'inv_legacy' });
+  assert.equal(r.paid, false); assert.equal(r.refused, true); assert.equal(r.legacy_wallet, true);
+  assert.match(r.reason, /pre-v3/); assert.equal(fakeFetch.last, undefined, 'nothing sent to the facilitator');
+  const b = await kit.checkBudget();
+  assert.equal(b.can_pay, false); assert.equal(b.legacy_wallet, true); assert.match(b.note, /pre-v3/);
 });

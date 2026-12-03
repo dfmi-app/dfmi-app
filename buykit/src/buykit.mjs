@@ -22,6 +22,9 @@ const PAY_TYPES = { Pay: [
   { name: 'to', type: 'address' }, { name: 'amount', type: 'uint256' }, { name: 'nonce', type: 'uint256' }, { name: 'generation', type: 'uint256' }, { name: 'deadline', type: 'uint256' },
 ] };
 
+// Wallets older than v3 have no sessionGeneration, and the facilitator only settles v3 Pay signatures.
+const LEGACY_WALLET = 'this wallet is an older (pre-v3) session wallet without sessionGeneration; buykit can only pay from a v3 wallet. Create a new agent wallet at dfmi.me (or deploy a v3 wallet), grant this session key on it, and point SESSION_WALLET at the new address';
+
 export class BuyKit {
   /**
    * @param {object} cfg        from loadConfig()
@@ -50,8 +53,9 @@ export class BuyKit {
       cap: d(s.cap), spent: d(s.spent), remaining: d(s.remaining),
       wallet_balance: d(s.walletBalance),
       spendable_now: d(s.remaining < s.walletBalance ? s.remaining : s.walletBalance),
-      can_pay: s.active && !s.expired && s.tokenMatches && s.remaining > 0n && s.walletBalance > 0n,
-      note: !s.active ? 'session revoked or unknown' : s.expired ? 'session expired' : !s.tokenMatches ? 'wallet token differs from config' : 'ok',
+      can_pay: !s.legacy && s.active && !s.expired && s.tokenMatches && s.remaining > 0n && s.walletBalance > 0n,
+      ...(s.legacy ? { legacy_wallet: true } : {}),
+      note: s.legacy ? LEGACY_WALLET : !s.active ? 'session revoked or unknown' : s.expired ? 'session expired' : !s.tokenMatches ? 'wallet token differs from config' : 'ok',
     };
   }
 
@@ -76,6 +80,7 @@ export class BuyKit {
 
     // the wallet's view of this session (pre-check; the contract re-checks at pay time)
     const s = await this.chain.session(this.wallet, this.sessionAddress);
+    if (s.legacy) return refuse(LEGACY_WALLET, { legacy_wallet: true });
     if (!s.active) return refuse('session revoked or unknown');
     if (s.expired) return refuse('session expired');
     if (!s.tokenMatches) return refuse('wallet token differs from config');
