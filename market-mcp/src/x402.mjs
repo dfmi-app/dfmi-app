@@ -5,6 +5,7 @@
  * buy(url, wallet, limits)  → 402 → offline EIP-3009 signature → paid retry → settlement receipt
  */
 import { randomBytes } from 'node:crypto';
+import { guardedFetch } from './netguard.mjs';
 
 // Network → chainId + default EIP-712 domain of the asset (accepts[].extra wins when present).
 export const CHAINS = {
@@ -23,7 +24,7 @@ const EIP3009_TYPES = {
     { name: 'nonce', type: 'bytes32' },
   ],
 };
-const UA = 'dfmi-market-mcp/0.1';
+const UA = 'dfmi-market-mcp/0.1.2';
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64');
 const unb64 = s => { try { return JSON.parse(Buffer.from(s, 'base64').toString()); } catch { return null; } };
 
@@ -66,7 +67,7 @@ export function pickable(accepts, { allowMainnet = false } = {}) {
     .sort((a, b) => (CHAINS[a.n.network].mainnet - CHAINS[b.n.network].mainnet) || (a.price - b.price));
 }
 
-async function first402(url, method, doFetch = globalThis.fetch) {
+async function first402(url, method, doFetch = guardedFetch) {
   const res = await doFetch(url, { method, headers: { accept: 'application/json', 'user-agent': UA }, signal: AbortSignal.timeout(15_000) });
   const text = await res.text();
   if (res.status !== 402) return { status: res.status, preview: text.slice(0, 300) };
@@ -92,7 +93,7 @@ export async function quote(url, { method = 'GET', allowMainnet = false } = {}) 
  * and must throw to refuse (used for the session budget). Nothing is signed unless both pass.
  */
 export async function buy(url, wallet, { method = 'GET', maxPrice = 0.10, allowMainnet = false, timeoutSec = 120, reserve = () => {}, fetchImpl } = {}) {
-  const doFetch = fetchImpl ?? globalThis.fetch;
+  const doFetch = fetchImpl ?? guardedFetch;
   let disclosed = false; // becomes true once the signed authorization has left this process
   const q = await first402(url, method, doFetch);
   if (q.status !== 402) return { paid: false, disclosed, status: q.status, note: 'Not an x402 endpoint (did not answer 402); nothing paid.', preview: q.preview };

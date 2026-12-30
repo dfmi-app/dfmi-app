@@ -9,12 +9,12 @@
     "subfolder": "market-mcp"
   },
   "websiteUrl": "https://dfmi.app",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "dfmi-market-mcp",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         { "name": "DFMI_BUYER_PRIVATE_KEY", "description": "Optional throwaway buyer key. If unset, dfmi_create_wallet makes one in ~/.dfmi.", "isRequired": false, "isSecret": true },

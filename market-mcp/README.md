@@ -35,8 +35,12 @@ Then ask: *"Find a market report on dfmi, check the price, and buy it."*
 | `DFMI_SESSION_BUDGET` | `1.00` | Total spend for one server run. |
 | `DFMI_ALLOW_MAINNET` | off | Only dfmi dUSD points and Base Sepolia test USDC unless set to `1`. |
 | `DFMI_BUYER_PRIVATE_KEY` | — | Use your own throwaway key instead of `~/.dfmi/buyer-wallet.json`. |
+| `DFMI_ALLOWED_HOSTS` | any public host | Comma-separated hosts `dfmi_quote` / `dfmi_buy` may call (`.example.com` also allows subdomains). |
+| `DFMI_ALLOW_PRIVATE_NETWORK` | off | Local development only: allows `http` and loopback/private addresses. |
 
-dUSD is a points unit with no monetary value: claim it free from the faucet or buy it with a card on dfmi.app; it cannot be refunded or cashed out. Use a throwaway wallet only.
+`dfmi_quote` and `dfmi_buy` only call `https` URLs whose host resolves to public addresses. Loopback, private, link-local and other non-public addresses are refused at connect time, and redirects are not followed.
+
+dUSD is a points unit with no monetary value: claim it free from the faucet or buy it with a card on dfmi.app; it cannot be refunded, and dfmi does not redeem or buy it back for money. Use a throwaway wallet only.
 
 ## Develop
 

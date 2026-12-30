@@ -1,6 +1,6 @@
 {
   "name": "dfmi-market-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "MCP server for the dfmi x402 agent market: browse services, get quotes, claim free dUSD points, and buy pay-per-request services with spend caps.",
   "type": "module",
   "bin": { "dfmi-market-mcp": "src/index.mjs" },
@@ -20,6 +20,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "ethers": "^6.17.0",
+    "undici": "^6.29.2",
     "zod": "^3.25.0"
   }
 }
